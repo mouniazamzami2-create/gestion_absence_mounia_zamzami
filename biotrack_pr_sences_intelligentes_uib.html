@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioTrack — Présences intelligentes (UIB)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    :root {
+      --uib-blue: #005a87;
+      --uib-blue-dark: #004163;
+      --bio-teal: #0b7a5c;
+      --bio-mint: #10b981;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(180deg, #e7f6f6 0%, #f1faf7 48%, #ebf6f5 100%);
+      color: #0f2936;
+      min-height: 100vh;
+    }
+    .hero-banner {
+      background: linear-gradient(96deg, #cce8ee 0%, #dceff2 46%, #dcf2d7 100%);
+      border: 1px solid rgba(0, 90, 135, 0.14);
+      box-shadow: 0 12px 28px -12px rgba(0, 90, 135, 0.18), 0 2px 6px rgba(11, 122, 92, 0.06);
+    }
+    .logo-card {
+      background: #ffffff;
+      border: 1px solid rgba(0, 90, 135, 0.10);
+      box-shadow: 0 6px 18px -6px rgba(0, 90, 135, 0.16);
+    }
+    .glass-card {
+      background: #ffffff;
+      border: 1px solid #d5e9ec;
+      box-shadow: 0 4px 16px -8px rgba(0, 90, 135, 0.10);
+    }
+    .tab-btn {
+      color: #2f5565;
+      background: transparent;
+      border: 1px solid transparent;
+    }
+    .tab-btn:hover {
+      background: #eaf6f7;
+      color: #005a87;
+    }
+    .tab-btn.active {
+      background: linear-gradient(90deg, #005a87 0%, #0b7a5c 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 10px -4px rgba(0, 90, 135, 0.45);
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      display: inline-block;
+    }
+    .pulse-ring {
+      animation: pulseRing 1.8s infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .scan-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #0ea5e9, #10b981, transparent);
+      animation: scanMove 2.6s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes scanMove {
+      0% { top: 8%; opacity: 0.2; }
+      50% { opacity: 0.95; }
+      100% { top: 92%; opacity: 0.2; }
+    }
+    .thin-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: #b6d4da; border-radius: 999px; }
+  </style>
+</head>
+<body class="antialiased pb-10">
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 space-y-5">
+
+    <!-- ============================================================ -->
+    <!-- BANNIÈRE HÉRO — FIDÈLE À LA PHOTO UIB BIOTRACK               -->
+    <!-- ============================================================ -->
+    <header class="hero-banner rounded-[26px] px-5 sm:px-8 py-5 relative overflow-hidden">
+      <!-- Motifs discrets biotech en arrière-plan à droite -->
+      <div class="pointer-events-none select-none hidden md:flex items-center gap-6 absolute right-7 bottom-4 opacity-30 text-2xl">
+        <span>🧬</span>
+        <span class="w-3 h-3 rounded-full border-2 border-teal-500/60 inline-block"></span>
+        <span>🧫</span>
+        <span class="w-2.5 h-2.5 rounded-full border-2 border-sky-600/60 inline-block"></span>
+        <span>🧬</span>
+      </div>
+
+      <div class="relative z-10 flex flex-col md:flex-row md:items-center gap-5 md:gap-8">
+        <!-- Carte Logo UIB -->
+        <div class="logo-card w-24 h-24 sm:w-28 sm:h-28 rounded-2xl flex items-center justify-center p-2.5 shrink-0">
+          <img id="uibLogoImg" src="data:image/png;base64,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" alt="Logo UIB" class="w-full h-full object-contain" />
+        </div>
+
+        <!-- Textes de la bannière -->
+        <div class="flex-1 min-w-0 space-y-1">
+          <p class="text-[11px] sm:text-xs font-extrabold tracking-[0.14em] uppercase text-[#2d5868]">
+            Campus • Sciences du vivant • Innovation
+          </p>
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-[#005a87] leading-tight">
+            BioTrack — Présences intelligentes
+          </h1>
+          <p class="text-sm sm:text-base font-bold text-[#0b7a5c]">
+            Cycle ingénieur en biotechnologie · 2e année
+          </p>
+          <p class="text-xs sm:text-sm font-medium text-[#2c5364] pt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>🧬 Suivi de classe</span>
+            <span class="text-slate-400">·</span>
+            <span>🧫 Biotechnologies</span>
+            <span class="text-slate-400">·</span>
+            <span>📊 Analyse d'assiduité</span>
+          </p>
+        </div>
+
+        <!-- Actions rapides de la séance -->
+        <div class="flex flex-col sm:flex-row md:flex-col gap-2 shrink-0">
+          <button id="btnExportSQL" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#005a87] hover:bg-[#004163] text-white shadow-sm transition flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Exporter SQL / SQLite
+          </button>
+          <button id="btnExportModule12" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/90 hover:bg-white text-[#0b7a5c] border border-[#0b7a5c]/30 transition flex items-center justify-center gap-1.5">
+            Export JSON (Module 12)
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============================================================ -->
+    <!-- BARRE DE NAVIGATION & SÉLECTION MODULE / ENSEIGNANT (DB)     -->
+    <!-- ============================================================ -->
+    <div class="glass-card rounded-2xl p-3 space-y-2.5">
+      <nav class="overflow-x-auto thin-scroll">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button data-tab="live" class="tab-btn active px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap">Caméra & Identification</button>
+          <button data-tab="dashboard" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap">Dashboard & Graphiques</button>
+          <button data-tab="database" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap">Étudiants & Biométrie</button>
+          <button data-tab="catalog" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap">Modules (15) & Enseignants (8)</button>
+          <button data-tab="history" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap">Historique</button>
+          <button data-tab="security" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap">Sécurité & RGPD</button>
+        </div>
+      </nav>
+
+      <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[#e2f0f2] text-xs">
+        <div class="bg-[#eef7f8] border border-[#cfe5e8] rounded-xl px-3 py-1.5 flex items-center gap-2">
+          <span class="text-[#356070] font-semibold">Module actif :</span>
+          <select id="sessionModuleSelect" class="bg-transparent text-[#005a87] font-bold focus:outline-none cursor-pointer"></select>
+        </div>
+        <div class="bg-[#eef7f8] border border-[#cfe5e8] rounded-xl px-3 py-1.5 flex items-center gap-2">
+          <span class="text-[#356070] font-semibold">Enseignant :</span>
+          <select id="sessionTeacherSelect" class="bg-transparent text-[#0b7a5c] font-bold focus:outline-none cursor-pointer"></select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bandeau d'état de la base BioTrack_base_classe.sqlite -->
+    <div class="rounded-2xl bg-white/85 border border-[#cce5e2] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+      <div class="flex items-start gap-2.5 text-[#1f4854]">
+        <span class="text-base leading-none">🗄️</span>
+        <p>
+          <strong>Base intégrée : <code>BioTrack_base_classe.sqlite</code></strong> —
+          <strong>15 modules</strong> et <strong>8 enseignants</strong> officiels chargés depuis votre fichier.
+          La table <code>students</code> du fichier importé contient actuellement <strong>0 étudiant</strong> : ajoutez vos étudiants réels, importez un CSV, ou chargez un jeu de test de 23 étudiants dans l'onglet <em>Étudiants & Biométrie</em>.
+        </p>
+      </div>
+      <span id="sessionIdBadge" class="shrink-0 font-mono text-[11px] bg-[#eef7f8] border border-[#b9dce2] text-[#005a87] px-2.5 py-1 rounded-lg font-bold">SES-20261230-01</span>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- ONGLET 1 : CAMÉRA EN DIRECT & IDENTIFICATION                 -->
+    <!-- ============================================================ -->
+    <section id="tab-live" class="tab-panel space-y-5">
+
+      <!-- Indicateurs rapides -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-[#4b7280]">Statut de la caméra</p>
+            <p id="kpiCameraStatus" class="text-lg font-extrabold text-[#005a87] mt-0.5">Arrêtée</p>
+            <p id="kpiCameraSource" class="text-[11px] text-[#5e8591]">En attente de démarrage</p>
+          </div>
+          <div class="w-11 h-11 rounded-full bg-[#eaf6f7] flex items-center justify-center border border-[#d1e9ec]">
+            <span id="cameraStatusDot" class="status-dot bg-slate-400"></span>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-[#4b7280]">Visages détectés</p>
+            <p id="kpiDetectedFaces" class="text-2xl font-extrabold text-sky-600 mt-0.5">0</p>
+            <p class="text-[11px] text-[#5e8591]">Dans la trame active</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center font-extrabold text-xs border border-sky-200">CV</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-[#4b7280]">Étudiants identifiés</p>
+            <p id="kpiIdentifiedLive" class="text-2xl font-extrabold text-[#0b7a5c] mt-0.5">0 <span class="text-sm font-medium text-slate-400">/ 0</span></p>
+            <p id="kpiLastIdentification" class="text-[11px] text-[#5e8591]">Dernière : —</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-emerald-50 text-[#0b7a5c] flex items-center justify-center font-extrabold text-xs border border-emerald-200">ID</div>
+        </div>
+      </div>
+
+      <!-- Zone Caméra + Pipeline IA -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-[#005a87]">AI Facial Recognition System — Flux en direct</h2>
+              <p class="text-xs text-[#4b7280]">Compatible webcam HTTPS/localhost ou mode alternatif GitHub Codespaces (simulation / import d'image)</p>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#0b7a5c] bg-[#eaf7f2] border border-[#bde6d6] px-2.5 py-1 rounded-xl cursor-pointer hover:bg-[#daf2e8] transition">
+              <input id="codespacesModeToggle" type="checkbox" class="accent-[#0b7a5c]" />
+              <span>Mode Codespaces</span>
+            </label>
+          </div>
+
+          <div class="relative rounded-2xl overflow-hidden bg-[#0a2330] aspect-video border border-[#b9d9df] flex items-center justify-center">
+            <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+            <canvas id="overlayCanvas" class="w-full h-full object-cover"></canvas>
+            <div id="scanLine" class="scan-line hidden"></div>
+
+            <div id="cameraPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-center px-6 text-slate-200 bg-gradient-to-br from-[#082536] via-[#0b3347] to-[#0b3d35]">
+              <div class="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center mb-3">
+                <svg class="w-8 h-8 text-sky-300" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z"/>
+                </svg>
+              </div>
+              <p class="text-sm font-bold text-white">Caméra BioTrack prête</p>
+              <p class="text-xs text-sky-100/80 max-w-md mt-1">Cliquez sur <strong>Start Camera</strong> pour démarrer la webcam, ou activez <strong>Mode Codespaces</strong> / importez une image pour tester la détection sans matériel.</p>
+            </div>
+
+            <div id="liveBadge" class="hidden absolute top-3 left-3 bg-[#0a2330]/85 backdrop-blur text-white text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 border border-white/15">
+              <span class="status-dot bg-emerald-400 pulse-ring"></span>
+              <span id="liveBadgeText">CAMÉRA ACTIVE</span>
+            </div>
+            <div id="captureFlash" class="hidden absolute inset-0 bg-white/80 pointer-events-none"></div>
+          </div>
+
+          <!-- Les 6 boutons demandés -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            <button id="btnStartCamera" class="px-3 py-2 rounded-xl text-xs font-bold bg-[#0b7a5c] hover:bg-[#09634a] text-white transition disabled:opacity-40 disabled:cursor-not-allowed">Start Camera</button>
+            <button id="btnStopCamera" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 transition disabled:opacity-40 disabled:cursor-not-allowed" disabled>Stop Camera</button>
+            <button id="btnStartId" class="px-3 py-2 rounded-xl text-xs font-bold bg-[#005a87] hover:bg-[#004163] text-white transition disabled:opacity-40 disabled:cursor-not-allowed" disabled>Start Identification</button>
+            <button id="btnStopId" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-white transition disabled:opacity-40 disabled:cursor-not-allowed" disabled>Stop Identification</button>
+            <button id="btnCaptureImage" class="px-3 py-2 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white transition disabled:opacity-40 disabled:cursor-not-allowed" disabled>Capture Image</button>
+            <button id="btnValidateAttendance" class="px-3 py-2 rounded-xl text-xs font-bold bg-[#0f2936] hover:bg-[#193d4f] text-white transition">Validate Attendance</button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#e2f0f2] text-xs">
+            <div class="flex items-center gap-2">
+              <label for="fallbackImageUpload" class="cursor-pointer px-3 py-1.5 rounded-xl border border-[#b9dce2] bg-[#eef7f8] hover:bg-[#e1f1f3] font-semibold text-[#005a87] transition">
+                Importer une image (Codespaces)
+              </label>
+              <input id="fallbackImageUpload" type="file" accept="image/*" class="hidden" />
+              <span id="capturedInfo" class="text-[#5e8591]">Aucune capture enregistrée</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[#4b7280] font-medium">Seuil de confiance :</span>
+              <input id="confidenceThreshold" type="range" min="0.55" max="0.95" step="0.01" value="0.78" class="w-24 accent-[#005a87]" />
+              <span id="confidenceThresholdVal" class="font-mono font-bold text-[#005a87]">78%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Architecture & Capture -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="glass-card rounded-2xl p-4 space-y-2.5">
+            <h3 class="text-sm font-extrabold text-[#005a87]">Pipeline de vision par ordinateur</h3>
+            <p class="text-[11px] text-[#5e8591]">OpenCV seul assure la détection ; la validation finale reste humaine.</p>
+            <div id="pipelineSteps" class="space-y-2 text-xs">
+              <div data-step="1" class="flex items-center gap-2.5 p-2 rounded-xl bg-[#f4fafb] border border-[#d9edf0]">
+                <span class="w-6 h-6 rounded-full bg-[#d9edf0] text-[#005a87] font-bold flex items-center justify-center shrink-0">1</span>
+                <div><p class="font-bold text-[#0f2936]">Détection des visages</p><p class="text-[11px] text-[#5e8591]">Localisation des trames</p></div>
+              </div>
+              <div data-step="2" class="flex items-center gap-2.5 p-2 rounded-xl bg-[#f4fafb] border border-[#d9edf0]">
+                <span class="w-6 h-6 rounded-full bg-[#d9edf0] text-[#005a87] font-bold flex items-center justify-center shrink-0">2</span>
+                <div><p class="font-bold text-[#0f2936]">Extraction des descripteurs</p><p class="text-[11px] text-[#5e8591]">Vecteurs biométriques chiffrés</p></div>
+              </div>
+              <div data-step="3" class="flex items-center gap-2.5 p-2 rounded-xl bg-[#f4fafb] border border-[#d9edf0]">
+                <span class="w-6 h-6 rounded-full bg-[#d9edf0] text-[#005a87] font-bold flex items-center justify-center shrink-0">3</span>
+                <div><p class="font-bold text-[#0f2936]">Comparaison autorisée</p><p class="text-[11px] text-[#5e8591]">Profils avec consentement</p></div>
+              </div>
+              <div data-step="4" class="flex items-center gap-2.5 p-2 rounded-xl bg-[#f4fafb] border border-[#d9edf0]">
+                <span class="w-6 h-6 rounded-full bg-[#d9edf0] text-[#005a87] font-bold flex items-center justify-center shrink-0">4</span>
+                <div><p class="font-bold text-[#0f2936]">Évaluation de fiabilité</p><p class="text-[11px] text-[#5e8591]">Seuil de confiance minimal</p></div>
+              </div>
+              <div data-step="5" class="flex items-center gap-2.5 p-2 rounded-xl bg-[#f4fafb] border border-[#d9edf0]">
+                <span class="w-6 h-6 rounded-full bg-[#d9edf0] text-[#005a87] font-bold flex items-center justify-center shrink-0">5</span>
+                <div><p class="font-bold text-[#0f2936]">Gestion des non reconnus</p><p class="text-[11px] text-[#5e8591]">Appel alternatif sans absence auto</p></div>
+              </div>
+              <div data-step="6" class="flex items-center gap-2.5 p-2 rounded-xl bg-[#f4fafb] border border-[#d9edf0]">
+                <span class="w-6 h-6 rounded-full bg-[#d9edf0] text-[#005a87] font-bold flex items-center justify-center shrink-0">6</span>
+                <div><p class="font-bold text-[#0f2936]">Validation humaine finale</p><p class="text-[11px] text-[#5e8591]">Écriture dans BioTrack SQLite</p></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold text-[#005a87]">Dernière image capturée</h3>
+              <span id="captureTime" class="text-[11px] text-[#5e8591]">—</span>
+            </div>
+            <div class="rounded-xl overflow-hidden bg-[#f2f9fa] border border-[#d5e9ec] aspect-video flex items-center justify-center">
+              <img id="capturedPreview" alt="Dernière capture" class="w-full h-full object-cover hidden" />
+              <span id="capturedEmpty" class="text-xs text-[#6c929e]">Aperçu disponible après capture</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tableau des étudiants identifiés -->
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#d9edf0] flex flex-wrap items-center justify-between gap-2 bg-[#f6fbfc]">
+          <div>
+            <h2 class="text-sm font-extrabold text-[#005a87]">Étudiants identifiés et vérifiés</h2>
+            <p class="text-xs text-[#4b7280]">Synchronisé avec les colonnes de <code>attendance</code> (<code>facial_assisted</code> / <code>manual</code>)</p>
+          </div>
+          <span id="identifiedCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-[#0b7a5c] border border-emerald-200">0 identifié(s)</span>
+        </div>
+        <div class="overflow-x-auto thin-scroll">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#eef7f8] text-[#2f5565] uppercase text-[11px] tracking-wide border-b border-[#d9edf0]">
+              <tr>
+                <th class="px-4 py-2.5">Photo</th>
+                <th class="px-4 py-2.5">N° Étudiant</th>
+                <th class="px-4 py-2.5">Nom et prénom</th>
+                <th class="px-4 py-2.5">Statut d'identification</th>
+                <th class="px-4 py-2.5">Heure</th>
+                <th class="px-4 py-2.5">Statut de présence</th>
+                <th class="px-4 py-2.5 text-right">Validation enseignant</th>
+              </tr>
+            </thead>
+            <tbody id="identifiedTableBody" class="divide-y divide-[#eaf3f5]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tableau des étudiants non identifiés -->
+      <div class="glass-card rounded-2xl overflow-hidden border-l-4 border-l-amber-400">
+        <div class="px-5 py-3.5 border-b border-[#d9edf0] flex flex-wrap items-center justify-between gap-2 bg-[#fffdf7]">
+          <div>
+            <h2 class="text-sm font-extrabold text-[#0f2936]">Étudiants non identifiés / En attente de vérification</h2>
+            <p class="text-xs text-[#4b7280]">Jamais classés automatiquement comme absents — utilisez l'appel alternatif.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="searchPendingInput" type="text" placeholder="Rechercher..." class="text-xs px-3 py-1.5 rounded-xl border border-[#c7dfe4] focus:outline-none focus:ring-2 focus:ring-[#005a87]" />
+            <span id="pendingCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">0 en attente</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto thin-scroll">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#fbfaf5] text-[#555] uppercase text-[11px] tracking-wide border-b border-[#ece7d8]">
+              <tr>
+                <th class="px-4 py-2.5">N° Étudiant</th>
+                <th class="px-4 py-2.5">Nom et prénom</th>
+                <th class="px-4 py-2.5">Consentement</th>
+                <th class="px-4 py-2.5">Motif / Situation</th>
+                <th class="px-4 py-2.5 text-right">Appel alternatif</th>
+              </tr>
+            </thead>
+            <tbody id="unidentifiedTableBody" class="divide-y divide-[#f1efe6]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- ONGLET 2 : DASHBOARD & GRAPHIQUES                            -->
+    <!-- ============================================================ -->
+    <section id="tab-dashboard" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+        <div class="glass-card rounded-2xl p-3.5"><p class="text-[11px] text-[#4b7280] font-semibold">Inscrits</p><p id="dashEnrolled" class="text-2xl font-extrabold text-[#005a87] mt-1">0</p></div>
+        <div class="glass-card rounded-2xl p-3.5"><p class="text-[11px] text-[#4b7280] font-semibold">Identifiés</p><p id="dashIdentified" class="text-2xl font-extrabold text-sky-600 mt-1">0</p></div>
+        <div class="glass-card rounded-2xl p-3.5"><p class="text-[11px] text-[#4b7280] font-semibold">En attente</p><p id="dashPending" class="text-2xl font-extrabold text-amber-600 mt-1">0</p></div>
+        <div class="glass-card rounded-2xl p-3.5"><p class="text-[11px] text-[#4b7280] font-semibold">Présences conf.</p><p id="dashPresent" class="text-2xl font-extrabold text-[#0b7a5c] mt-1">0</p></div>
+        <div class="glass-card rounded-2xl p-3.5"><p class="text-[11px] text-[#4b7280] font-semibold">Absences conf.</p><p id="dashAbsent" class="text-2xl font-extrabold text-rose-600 mt-1">0</p></div>
+        <div class="glass-card rounded-2xl p-3.5"><p class="text-[11px] text-[#4b7280] font-semibold">Taux reconn.</p><p id="dashRecRate" class="text-2xl font-extrabold text-teal-600 mt-1">0%</p></div>
+        <div class="glass-card rounded-2xl p-3.5"><p class="text-[11px] text-[#4b7280] font-semibold">Dernière ident.</p><p id="dashLastTime" class="text-sm font-bold text-[#0f2936] mt-2">—</p></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="glass-card rounded-2xl p-5">
+          <h3 class="text-sm font-extrabold text-[#005a87] mb-1">Répartition de la séance active</h3>
+          <p class="text-xs text-[#5e8591] mb-4">Présences confirmées, absences confirmées et étudiants en attente</p>
+          <div class="relative h-72"><canvas id="sessionStatusChart"></canvas></div>
+        </div>
+        <div class="glass-card rounded-2xl p-5">
+          <h3 class="text-sm font-extrabold text-[#005a87] mb-1">Évolution par séance validée</h3>
+          <p class="text-xs text-[#5e8591] mb-4">Historique des présences, identifications IA et absences</p>
+          <div class="relative h-72"><canvas id="historyRateChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- ONGLET 3 : ÉTUDIANTS & BASE BIOMÉTRIQUE                      -->
+    <!-- ============================================================ -->
+    <section id="tab-database" class="tab-panel hidden space-y-5">
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-[#005a87]">Étudiants inscrits & gestion biométrique</h2>
+            <p class="text-xs text-[#4b7280]">Aligné sur la table <code>students</code> de <code>BioTrack_base_classe.sqlite</code> (<code>student_number</code>, <code>first_name</code>, <code>last_name</code>, <code>email</code>).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnAddStudent" class="px-3 py-1.5 rounded-xl bg-[#005a87] hover:bg-[#004163] text-white text-xs font-bold transition">+ Ajouter un étudiant</button>
+            <label for="csvStudentImport" class="cursor-pointer px-3 py-1.5 rounded-xl bg-[#0b7a5c] hover:bg-[#09634a] text-white text-xs font-bold transition">Importer CSV</label>
+            <input id="csvStudentImport" type="file" accept=".csv,text/csv" class="hidden" />
+            <button id="btnLoadDemo23" class="px-3 py-1.5 rounded-xl bg-[#eaf6f7] hover:bg-[#d8eef1] text-[#005a87] border border-[#b9dce2] text-xs font-bold transition">Charger 23 emplacements démo</button>
+            <label for="bulkPhotoUpload" class="cursor-pointer px-3 py-1.5 rounded-xl border border-[#b9dce2] bg-white hover:bg-[#f2f9fa] text-[#0f2936] text-xs font-bold transition">Importer photos</label>
+            <input id="bulkPhotoUpload" type="file" accept="image/*" multiple class="hidden" />
+            <input id="dbSearchInput" type="text" placeholder="Filtrer..." class="text-xs px-3 py-1.5 rounded-xl border border-[#c7dfe4] focus:outline-none focus:ring-2 focus:ring-[#005a87]" />
+          </div>
+        </div>
+
+        <div id="biometricGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- ONGLET 4 : MODULES (15) & ENSEIGNANTS (8) — DONNÉES RÉELLES  -->
+    <!-- ============================================================ -->
+    <section id="tab-catalog" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-card rounded-2xl overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-[#d9edf0] bg-[#f6fbfc] flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-extrabold text-[#005a87]">Modules officiels (BioTrack_base_classe.sqlite)</h2>
+              <p class="text-xs text-[#4b7280]">15 modules associés à leurs enseignants via <code>teacher_modules</code></p>
+            </div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-[#eaf6f7] text-[#005a87]">15 modules</span>
+          </div>
+          <div class="overflow-x-auto thin-scroll">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#eef7f8] text-[#2f5565] uppercase text-[11px] border-b border-[#d9edf0]">
+                <tr>
+                  <th class="px-4 py-2.5">ID</th>
+                  <th class="px-4 py-2.5">Nom du module</th>
+                  <th class="px-4 py-2.5">Enseignant assigné</th>
+                </tr>
+              </thead>
+              <tbody id="modulesCatalogBody" class="divide-y divide-[#eaf3f5]"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 glass-card rounded-2xl overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-[#d9edf0] bg-[#f6fbfc] flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-extrabold text-[#0b7a5c]">Équipe pédagogique</h2>
+              <p class="text-xs text-[#4b7280]">8 enseignants chargés depuis la table <code>teachers</code></p>
+            </div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-[#0b7a5c]">8 enseignants</span>
+          </div>
+          <div class="overflow-x-auto thin-scroll">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#eef7f8] text-[#2f5565] uppercase text-[11px] border-b border-[#d9edf0]">
+                <tr>
+                  <th class="px-4 py-2.5">Code</th>
+                  <th class="px-4 py-2.5">Nom complet</th>
+                  <th class="px-4 py-2.5 text-right">Modules</th>
+                </tr>
+              </thead>
+              <tbody id="teachersCatalogBody" class="divide-y divide-[#eaf3f5]"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- ONGLET 5 : HISTORIQUE DES SESSIONS                           -->
+    <!-- ============================================================ -->
+    <section id="tab-history" class="tab-panel hidden space-y-5">
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#d9edf0] bg-[#f6fbfc] flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-[#005a87]">Historique des sessions validées</h2>
+            <p class="text-xs text-[#4b7280]">Toutes les validations humaines enregistrées dans le navigateur et exportables vers SQLite</p>
+          </div>
+          <span id="historyCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-[#eaf6f7] text-[#005a87]">0 session(s)</span>
+        </div>
+        <div class="overflow-x-auto thin-scroll">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#eef7f8] text-[#2f5565] uppercase text-[11px] border-b border-[#d9edf0]">
+              <tr>
+                <th class="px-4 py-2.5">ID Séance</th>
+                <th class="px-4 py-2.5">Date</th>
+                <th class="px-4 py-2.5">Heure</th>
+                <th class="px-4 py-2.5">Module</th>
+                <th class="px-4 py-2.5">Enseignant</th>
+                <th class="px-4 py-2.5 text-right">Identifiés</th>
+                <th class="px-4 py-2.5 text-right">Présents</th>
+                <th class="px-4 py-2.5 text-right">Absents</th>
+                <th class="px-4 py-2.5">Statut</th>
+                <th class="px-4 py-2.5 text-right">Détail</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-[#eaf3f5]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- ONGLET 6 : SÉCURITÉ, RGPD & SCHÉMA SQLITE                    -->
+    <!-- ============================================================ -->
+    <section id="tab-security" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="glass-card rounded-2xl p-5 space-y-3">
+          <h2 class="text-sm font-extrabold text-[#005a87]">Protection des données biométriques</h2>
+          <ul class="space-y-2 text-xs text-[#214653]">
+            <li class="flex gap-2"><span class="text-[#0b7a5c] font-bold">✓</span><span><strong>Consentement explicite :</strong> seules les photos avec autorisation active sont utilisées.</span></li>
+            <li class="flex gap-2"><span class="text-[#0b7a5c] font-bold">✓</span><span><strong>Appel alternatif garanti :</strong> méthode non biométrique disponible à tout moment.</span></li>
+            <li class="flex gap-2"><span class="text-[#0b7a5c] font-bold">✓</span><span><strong>Confidentialité GitHub :</strong> ne jamais stocker les photos ni les embeddings biométriques dans un dépôt public.</span></li>
+            <li class="flex gap-2"><span class="text-[#0b7a5c] font-bold">✓</span><span><strong>Droit à l'effacement :</strong> suppression immédiate des données biométriques depuis la fiche étudiant.</span></li>
+            <li class="flex gap-2"><span class="text-[#0b7a5c] font-bold">✓</span><span><strong>Décision humaine obligatoire :</strong> aucune élimination ou absence définitive automatique sans validation.</span></li>
+          </ul>
+        </div>
+        <div class="glass-card rounded-2xl p-5 space-y-3">
+          <h2 class="text-sm font-extrabold text-[#0b7a5c]">Correspondance exacte SQLite</h2>
+          <pre class="bg-[#0b2736] text-sky-200 text-[11px] leading-relaxed p-3.5 rounded-xl overflow-x-auto thin-scroll font-mono">Tables détectées dans BioTrack_base_classe.sqlite :
+• students (0 ligne) -> student_number, first_name, last_name, email
+• teachers (8 lignes) -> ENS001 à ENS008
+• modules (15 lignes) -> Biochimie, OMICS, EPS, IA, Nano...
+• teacher_modules (15 liaisons)
+• sessions -> module_id, teacher_id, session_date, planned_hours
+• attendance -> status ('present','absent','late','excused'),
+                method ('manual','qrcode','facial_assisted')
+• justifications -> pending / approved / rejected
+• alerts -> threshold_percent (25, 50), warning_25 / critical_50</pre>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#d9edf0] bg-[#f6fbfc] flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-[#005a87]">Journal d'audit</h3>
+          <span id="auditCountBadge" class="text-xs text-[#5e8591] font-mono">0 événement(s)</span>
+        </div>
+        <div class="max-h-64 overflow-y-auto thin-scroll">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#eef7f8] text-[#2f5565] uppercase text-[11px] border-b border-[#d9edf0] sticky top-0">
+              <tr>
+                <th class="px-4 py-2">Horodatage</th>
+                <th class="px-4 py-2">Acteur</th>
+                <th class="px-4 py-2">Action</th>
+                <th class="px-4 py-2">Détails</th>
+              </tr>
+            </thead>
+            <tbody id="auditLogBody" class="divide-y divide-[#eaf3f5]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Modale générique -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 bg-[#07202e]/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-[#cce5e8] max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#e2f0f2] bg-[#f6fbfc] flex items-center justify-between">
+        <h3 id="modalTitle" class="text-sm font-extrabold text-[#005a87]">Titre</h3>
+        <button id="modalCloseBtn" class="text-slate-400 hover:text-slate-700 text-lg leading-none px-2">&times;</button>
+      </div>
+      <div id="modalBody" class="px-5 py-4 text-xs text-[#1f4452] space-y-3 max-h-[65vh] overflow-y-auto thin-scroll"></div>
+      <div id="modalFooter" class="px-5 py-3 bg-[#f6fbfc] border-t border-[#e2f0f2] flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-xs w-full pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // DONNÉES RÉELLES EXTRAITES DE BioTrack_base_classe.sqlite
+    // =========================================================================
+    const REAL_TEACHERS = [
+      { teacher_id: 1, teacher_code: 'ENS001', full_name: 'Pr. SALHI' },
+      { teacher_id: 2, teacher_code: 'ENS002', full_name: 'Pr. TADLAOUI' },
+      { teacher_id: 3, teacher_code: 'ENS003', full_name: 'Pr. ADDI' },
+      { teacher_id: 4, teacher_code: 'ENS004', full_name: 'Pr. GHANNAME' },
+      { teacher_id: 5, teacher_code: 'ENS005', full_name: 'Pr. BELHADAOUI' },
+      { teacher_id: 6, teacher_code: 'ENS006', full_name: 'Pr. RIAD' },
+      { teacher_id: 7, teacher_code: 'ENS007', full_name: 'Pr. BELHAJ' },
+      { teacher_id: 8, teacher_code: 'ENS008', full_name: 'Pr. MOUSSAFIR' }
+    ];
+
+    const REAL_MODULES = [
+      { module_id: 1, module_name: 'Biochimie appliquée', teacher_id: 1 },
+      { module_id: 2, module_name: 'Biochimie clinique', teacher_id: 1 },
+      { module_id: 3, module_name: 'TP Biochimie', teacher_id: 1 },
+      { module_id: 4, module_name: 'Technologie des omics', teacher_id: 2 },
+      { module_id: 5, module_name: 'TP Technologies des OMICS', teacher_id: 2 },
+      { module_id: 6, module_name: 'EPS', teacher_id: 3 },
+      { module_id: 7, module_name: 'Pharmacologie/Toxicologie', teacher_id: 4 },
+      { module_id: 8, module_name: 'Histologie', teacher_id: 4 },
+      { module_id: 9, module_name: 'TP Histologie', teacher_id: 4 },
+      { module_id: 10, module_name: 'Biologie du développement', teacher_id: 4 },
+      { module_id: 11, module_name: "Technologie de l'intelligence artificielle", teacher_id: 5 },
+      { module_id: 12, module_name: 'Français', teacher_id: 6 },
+      { module_id: 13, module_name: 'Anglais', teacher_id: 7 },
+      { module_id: 14, module_name: 'Nanotechnologie', teacher_id: 8 },
+      { module_id: 15, module_name: 'TP Nanobiotechnologie', teacher_id: 8 }
+    ];
+
+    // État initial fidèle à la base SQLite (0 étudiant réel enregistré pour l'instant)
+    const state = {
+      sessionId: 'SES-20261230-01',
+      cameraActive: false,
+      cameraMode: 'idle',
+      identifying: false,
+      mediaStream: null,
+      idTimer: null,
+      animFrame: null,
+      detectedFaces: 0,
+      lastIdentificationTime: null,
+      confidenceThreshold: 0.78,
+      students: [],
+      sessionHistory: [],
+      auditLogs: [
+        { ts: new Date().toLocaleString('fr-FR'), actor: 'SQLITE', action: 'DB_LOADED', details: 'BioTrack_base_classe.sqlite importée : 15 modules, 8 enseignants, 0 étudiant.' }
+      ],
+      boxes: [],
+      uploadedImage: null,
+      charts: { status: null, history: null }
+    };
+
+    try {
+      const savedStudents = localStorage.getItem('biotrack_uib_students');
+      if (savedStudents) state.students = JSON.parse(savedStudents);
+      const savedHistory = localStorage.getItem('biotrack_uib_history');
+      if (savedHistory) state.sessionHistory = JSON.parse(savedHistory);
+    } catch (_) {}
+
+    function persistState() {
+      try {
+        localStorage.setItem('biotrack_uib_students', JSON.stringify(state.students));
+        localStorage.setItem('biotrack_uib_history', JSON.stringify(state.sessionHistory));
+      } catch (_) {}
+    }
+
+    function teacherById(id) {
+      return REAL_TEACHERS.find(t => t.teacher_id === Number(id)) || REAL_TEACHERS[0];
+    }
+    function moduleById(id) {
+      return REAL_MODULES.find(m => m.module_id === Number(id)) || REAL_MODULES[0];
+    }
+    function getSelectedModule() {
+      return moduleById(document.getElementById('sessionModuleSelect').value);
+    }
+    function getSelectedTeacher() {
+      return teacherById(document.getElementById('sessionTeacherSelect').value);
+    }
+    function fullName(s) {
+      return `${s.first_name || ''} ${s.last_name || ''}`.trim() || s.student_number;
+    }
+    function initials(s) {
+      return `${(s.first_name || '')[0] || ''}${(s.last_name || '')[0] || ''}`.toUpperCase() || 'ET';
+    }
+    function nowTimeStr() {
+      return new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+    function sqlEscape(str) {
+      return String(str ?? '').replace(/'/g, "''");
+    }
+
+    // Populate dropdowns & catalog from REAL SQLite data
+    function initCatalog() {
+      const modSel = document.getElementById('sessionModuleSelect');
+      modSel.innerHTML = REAL_MODULES.map(m =>
+        `<option value="${m.module_id}">${m.module_name}</option>`
+      ).join('');
+
+      const tchSel = document.getElementById('sessionTeacherSelect');
+      tchSel.innerHTML = REAL_TEACHERS.map(t =>
+        `<option value="${t.teacher_id}">${t.full_name} (${t.teacher_code})</option>`
+      ).join('');
+
+      modSel.addEventListener('change', () => {
+        const mod = moduleById(modSel.value);
+        tchSel.value = String(mod.teacher_id);
+        logAudit('SYSTEM', 'MODULE_SELECTED', `${mod.module_name} (${teacherById(mod.teacher_id).full_name})`);
+      });
+
+      const modBody = document.getElementById('modulesCatalogBody');
+      modBody.innerHTML = REAL_MODULES.map(m => {
+        const t = teacherById(m.teacher_id);
+        return `<tr class="hover:bg-[#f2fafb]">
+          <td class="px-4 py-2.5 font-mono text-[#5e8591]">${m.module_id}</td>
+          <td class="px-4 py-2.5 font-bold text-[#0f2936]">${m.module_name}</td>
+          <td class="px-4 py-2.5 text-[#0b7a5c] font-semibold">${t.full_name} <span class="text-slate-400 font-mono text-[11px]">(${t.teacher_code})</span></td>
+        </tr>`;
+      }).join('');
+
+      const tchBody = document.getElementById('teachersCatalogBody');
+      tchBody.innerHTML = REAL_TEACHERS.map(t => {
+        const count = REAL_MODULES.filter(m => m.teacher_id === t.teacher_id).length;
+        return `<tr class="hover:bg-[#f2fafb]">
+          <td class="px-4 py-2.5 font-mono font-semibold text-[#005a87]">${t.teacher_code}</td>
+          <td class="px-4 py-2.5 font-bold text-[#0f2936]">${t.full_name}</td>
+          <td class="px-4 py-2.5 text-right font-mono font-semibold text-[#0b7a5c]">${count}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // TOAST / MODALE / AUDIT
+    // =========================================================================
+    function showToast(msg, type = 'info') {
+      const colors = {
+        info: 'bg-[#005a87] text-white border-[#004163]',
+        success: 'bg-[#0b7a5c] text-white border-[#09634a]',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        error: 'bg-rose-700 text-white border-rose-600'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto text-xs font-semibold px-3.5 py-2.5 rounded-xl border shadow-lg transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function openModal(title, bodyHtml, footerButtons = []) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      const footer = document.getElementById('modalFooter');
+      footer.innerHTML = '';
+      footerButtons.forEach(btn => {
+        const b = document.createElement('button');
+        b.className = btn.className || 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800';
+        b.textContent = btn.label;
+        b.addEventListener('click', () => {
+          if (btn.onClick) btn.onClick();
+          if (btn.close !== false) closeModal();
+        });
+        footer.appendChild(b);
+      });
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+    }
+    function logAudit(actor, action, details) {
+      state.auditLogs.unshift({ ts: new Date().toLocaleString('fr-FR'), actor, action, details });
+      renderAuditLog();
+    }
+
+    function highlightPipeline(stepNum) {
+      document.querySelectorAll('#pipelineSteps > div').forEach(el => {
+        const s = Number(el.dataset.step);
+        const circle = el.querySelector('span');
+        if (s === stepNum) {
+          el.className = 'flex items-center gap-2.5 p-2 rounded-xl bg-sky-50 border border-[#005a87]/40 transition';
+          circle.className = 'w-6 h-6 rounded-full bg-[#005a87] text-white font-bold flex items-center justify-center shrink-0';
+        } else if (stepNum > s) {
+          el.className = 'flex items-center gap-2.5 p-2 rounded-xl bg-emerald-50 border border-emerald-200 transition';
+          circle.className = 'w-6 h-6 rounded-full bg-[#0b7a5c] text-white font-bold flex items-center justify-center shrink-0';
+        } else {
+          el.className = 'flex items-center gap-2.5 p-2 rounded-xl bg-[#f4fafb] border border-[#d9edf0] transition';
+          circle.className = 'w-6 h-6 rounded-full bg-[#d9edf0] text-[#005a87] font-bold flex items-center justify-center shrink-0';
+        }
+      });
+    }
+
+    // =========================================================================
+    // GESTION DES ÉTUDIANTS (AJOUT, CSV, 23 DÉMO)
+    // =========================================================================
+    function createStudentObj({ student_number, first_name, last_name, email, consent = 'GRANTED' }) {
+      const nextId = state.students.length ? Math.max(...state.students.map(x => x.id)) + 1 : 1;
+      return {
+        id: nextId,
+        student_number,
+        first_name,
+        last_name,
+        email: email || '',
+        active: 1,
+        consent,
+        photoDataUrl: null,
+        qualityScore: null,
+        identified: false,
+        idConfidence: null,
+        verifiedAt: null,
+        identificationMethod: 'NONE',
+        attendanceStatus: 'PENDING',
+        teacherValidated: false,
+        reason: consent === 'REFUSED' ? 'Refus biométrique (appel alternatif)' : (consent === 'PENDING' ? 'Consentement en attente' : 'Non encore détecté dans la trame')
+      };
+    }
+
+    function openAddStudentModal() {
+      const nextNum = `ETU-${String(state.students.length + 1).padStart(3, '0')}`;
+      openModal('Ajouter un étudiant (table students)', `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-[#2f5565] mb-1">N° étudiant</label>
+            <input id="newStuNum" type="text" value="${nextNum}" class="w-full px-3 py-1.5 rounded-xl border border-[#c7dfe4] focus:outline-none focus:ring-2 focus:ring-[#005a87]" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-[#2f5565] mb-1">Consentement biométrique</label>
+            <select id="newStuConsent" class="w-full px-3 py-1.5 rounded-xl border border-[#c7dfe4] focus:outline-none">
+              <option value="GRANTED">Accordé</option>
+              <option value="REFUSED">Refusé (appel alternatif)</option>
+              <option value="PENDING">En attente</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-[#2f5565] mb-1">Prénom</label>
+            <input id="newStuFirst" type="text" placeholder="Ex: Salma" class="w-full px-3 py-1.5 rounded-xl border border-[#c7dfe4] focus:outline-none focus:ring-2 focus:ring-[#005a87]" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-[#2f5565] mb-1">Nom</label>
+            <input id="newStuLast" type="text" placeholder="Ex: El Amrani" class="w-full px-3 py-1.5 rounded-xl border border-[#c7dfe4] focus:outline-none focus:ring-2 focus:ring-[#005a87]" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-[#2f5565] mb-1">Email universitaire</label>
+            <input id="newStuEmail" type="email" placeholder="prenom.nom@uib.ma" class="w-full px-3 py-1.5 rounded-xl border border-[#c7dfe4] focus:outline-none focus:ring-2 focus:ring-[#005a87]" />
+          </div>
+        </div>
+      `, [
+        { label: 'Annuler' },
+        {
+          label: 'Ajouter',
+          close: false,
+          className: 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#0b7a5c] hover:bg-[#09634a] text-white',
+          onClick: () => {
+            const num = document.getElementById('newStuNum').value.trim();
+            const fn = document.getElementById('newStuFirst').value.trim();
+            const ln = document.getElementById('newStuLast').value.trim();
+            const em = document.getElementById('newStuEmail').value.trim();
+            const co = document.getElementById('newStuConsent').value;
+            if (!num || (!fn && !ln)) {
+              showToast('Renseignez le numéro étudiant et le nom.', 'warning');
+              return;
+            }
+            state.students.push(createStudentObj({ student_number: num, first_name: fn, last_name: ln, email: em, consent: co }));
+            persistState();
+            logAudit(getSelectedTeacher().full_name, 'STUDENT_ADDED', `${num} — ${fn} ${ln}`);
+            showToast(`Étudiant ${num} ajouté.`, 'success');
+            renderAll();
+            closeModal();
+          }
+        }
+      ]);
+    }
+
+    function loadDemo23Slots() {
+      state.students = Array.from({ length: 23 }, (_, i) => {
+        const idx = String(i + 1).padStart(2, '0');
+        return createStudentObj({
+          student_number: `ETU-2026-0${idx}`,
+          first_name: `Étudiant`,
+          last_name: `#${idx}`,
+          email: '',
+          consent: (i === 4 || i === 14) ? 'REFUSED' : (i === 9 ? 'PENDING' : 'GRANTED')
+        });
+      });
+      persistState();
+      logAudit(getSelectedTeacher().full_name, 'DEMO_SLOTS_LOADED', '23 emplacements de test chargés (aucun nom fictif).');
+      showToast('23 emplacements de démonstration chargés.', 'info');
+      renderAll();
+    }
+
+    // =========================================================================
+    // CAMÉRA & SIMULATION CODESPACES
+    // =========================================================================
+    const videoEl = document.getElementById('cameraVideo');
+    const canvasEl = document.getElementById('overlayCanvas');
+    const ctx = canvasEl.getContext('2d');
+
+    function resizeOverlayCanvas() {
+      const rect = canvasEl.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        canvasEl.width = Math.round(rect.width);
+        canvasEl.height = Math.round(rect.height);
+      }
+    }
+
+    async function startCamera() {
+      const forceCodespaces = document.getElementById('codespacesModeToggle').checked;
+      resizeOverlayCanvas();
+      if (!forceCodespaces && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+          state.mediaStream = stream;
+          videoEl.srcObject = stream;
+          videoEl.classList.remove('hidden');
+          state.cameraMode = 'webcam';
+          state.cameraActive = true;
+          updateCameraUI('Active (Webcam)', 'Flux HTTPS/localhost actif');
+          logAudit(getSelectedTeacher().full_name, 'START_CAMERA', 'Webcam réelle activée.');
+          showToast('Caméra démarrée.', 'success');
+          startDrawLoop();
+          return;
+        } catch (_) {
+          document.getElementById('codespacesModeToggle').checked = true;
+          showToast('Webcam indisponible — bascule vers Mode Codespaces.', 'warning');
+        }
+      }
+      videoEl.classList.add('hidden');
+      state.cameraMode = 'codespaces';
+      state.cameraActive = true;
+      updateCameraUI('Active (Simulé)', 'Fallback GitHub Codespaces');
+      logAudit(getSelectedTeacher().full_name, 'START_CAMERA', 'Mode Codespaces activé.');
+      startDrawLoop();
+    }
+
+    function stopCamera() {
+      stopIdentification();
+      if (state.mediaStream) {
+        state.mediaStream.getTracks().forEach(t => t.stop());
+        state.mediaStream = null;
+      }
+      if (state.animFrame) { cancelAnimationFrame(state.animFrame); state.animFrame = null; }
+      videoEl.classList.add('hidden');
+      state.cameraActive = false;
+      state.cameraMode = 'idle';
+      state.detectedFaces = 0;
+      state.boxes = [];
+      ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+      updateCameraUI('Arrêtée', 'En attente de démarrage');
+      highlightPipeline(0);
+      updateKPIs();
+    }
+
+    function updateCameraUI(statusText, sourceText) {
+      document.getElementById('kpiCameraStatus').textContent = statusText;
+      document.getElementById('kpiCameraSource').textContent = sourceText;
+      const dot = document.getElementById('cameraStatusDot');
+      const placeholder = document.getElementById('cameraPlaceholder');
+      const liveBadge = document.getElementById('liveBadge');
+      const liveBadgeText = document.getElementById('liveBadgeText');
+
+      if (state.cameraActive) {
+        dot.className = 'status-dot bg-emerald-500 pulse-ring';
+        placeholder.classList.add('hidden');
+        liveBadge.classList.remove('hidden');
+        liveBadgeText.textContent = state.identifying ? 'IDENTIFICATION EN COURS' : (state.cameraMode === 'webcam' ? 'WEBCAM ACTIVE' : 'MODE CODESPACES');
+      } else {
+        dot.className = 'status-dot bg-slate-400';
+        placeholder.classList.remove('hidden');
+        liveBadge.classList.add('hidden');
+      }
+
+      document.getElementById('btnStartCamera').disabled = state.cameraActive;
+      document.getElementById('btnStopCamera').disabled = !state.cameraActive;
+      document.getElementById('btnStartId').disabled = !state.cameraActive || state.identifying;
+      document.getElementById('btnStopId').disabled = !state.identifying;
+      document.getElementById('btnCaptureImage').disabled = !state.cameraActive;
+    }
+
+    function drawFrame() {
+      if (!state.cameraActive) return;
+      const w = canvasEl.width || 640;
+      const h = canvasEl.height || 360;
+      ctx.clearRect(0, 0, w, h);
+
+      if (state.cameraMode === 'codespaces') {
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#072a3b');
+        grad.addColorStop(1, '#0b3e36');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.10)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < w; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 0; y < h; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.65)';
+        ctx.font = '600 12px Inter, sans-serif';
+        ctx.fillText('FLUX SIMULÉ UIB BIOTRACK · MODE CODESPACES', 18, h - 16);
+      } else if (state.cameraMode === 'image' && state.uploadedImage) {
+        const img = state.uploadedImage;
+        const scale = Math.max(w / img.width, h / img.height);
+        ctx.drawImage(img, (w - img.width * scale) / 2, (h - img.height * scale) / 2, img.width * scale, img.height * scale);
+      }
+
+      state.boxes.forEach(b => {
+        const bx = b.x * w, by = b.y * h, bw = b.w * w, bh = b.h * h;
+        const color = b.status === 'VERIFIED' ? '#10b981' : '#f59e0b';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, bw, bh);
+        const label = `${b.label} (${Math.round(b.score * 100)}%)`;
+        ctx.font = '600 11px Inter, sans-serif';
+        const tw = ctx.measureText(label).width + 12;
+        ctx.fillStyle = color;
+        ctx.fillRect(bx, Math.max(0, by - 20), tw, 18);
+        ctx.fillStyle = '#07202e';
+        ctx.fillText(label, bx + 6, Math.max(12, by - 7));
+      });
+
+      state.animFrame = requestAnimationFrame(drawFrame);
+    }
+
+    function startDrawLoop() {
+      if (state.animFrame) cancelAnimationFrame(state.animFrame);
+      drawFrame();
+    }
+
+    function startIdentification() {
+      if (!state.cameraActive) return;
+      if (state.students.length === 0) {
+        showToast('Ajoutez d’abord des étudiants (ou chargez les 23 emplacements démo).', 'warning');
+        return;
+      }
+      state.identifying = true;
+      document.getElementById('scanLine').classList.remove('hidden');
+      updateCameraUI(state.cameraMode === 'webcam' ? 'Active (Webcam)' : 'Active (Simulé)', 'Identification en cours');
+      highlightPipeline(1);
+      runIdentificationTick();
+      if (state.idTimer) clearInterval(state.idTimer);
+      state.idTimer = setInterval(runIdentificationTick, 2200);
+    }
+
+    function stopIdentification() {
+      state.identifying = false;
+      if (state.idTimer) { clearInterval(state.idTimer); state.idTimer = null; }
+      document.getElementById('scanLine').classList.add('hidden');
+      if (state.cameraActive) updateCameraUI(state.cameraMode === 'webcam' ? 'Active (Webcam)' : 'Active (Simulé)', 'Identification en pause');
+      highlightPipeline(5);
+    }
+
+    function runIdentificationTick() {
+      if (!state.identifying) return;
+      highlightPipeline(2);
+      const eligible = state.students.filter(s => s.consent === 'GRANTED' && !s.identified);
+      if (eligible.length === 0) {
+        state.detectedFaces = 0;
+        state.boxes = [];
+        stopIdentification();
+        showToast('Tous les profils consentants ont été traités.', 'success');
+        return;
+      }
+      const batch = eligible.slice(0, Math.min(eligible.length, 2));
+      const activeBoxes = [];
+      batch.forEach((st, idx) => {
+        const score = 0.72 + Math.random() * 0.25;
+        const ok = score >= state.confidenceThreshold;
+        activeBoxes.push({
+          x: idx === 0 ? 0.16 : 0.56, y: 0.24, w: 0.18, h: 0.36,
+          label: ok ? st.student_number : 'À vérifier', score, status: ok ? 'VERIFIED' : 'REVIEW'
+        });
+        highlightPipeline(3);
+        if (ok) {
+          st.identified = true;
+          st.idConfidence = Math.round(score * 100);
+          st.verifiedAt = nowTimeStr();
+          st.identificationMethod = 'facial_assisted';
+          st.attendanceStatus = 'PRESENT';
+          st.reason = `Correspondance vérifiée (${st.idConfidence}%)`;
+          state.lastIdentificationTime = st.verifiedAt;
+          highlightPipeline(4);
+          logAudit('AI_PIPELINE', 'STUDENT_IDENTIFIED', `${st.student_number} (${st.idConfidence}%)`);
+        } else {
+          st.reason = `Score insuffisant (${Math.round(score * 100)}%) — vérification requise`;
+          highlightPipeline(5);
+        }
+      });
+      state.detectedFaces = activeBoxes.length;
+      state.boxes = activeBoxes;
+      persistState();
+      renderAll();
+    }
+
+    function captureImage() {
+      if (!state.cameraActive) return;
+      const tmp = document.createElement('canvas');
+      tmp.width = canvasEl.width || 640;
+      tmp.height = canvasEl.height || 360;
+      const tctx = tmp.getContext('2d');
+      if (state.cameraMode === 'webcam' && videoEl.readyState >= 2) tctx.drawImage(videoEl, 0, 0, tmp.width, tmp.height);
+      tctx.drawImage(canvasEl, 0, 0, tmp.width, tmp.height);
+      const preview = document.getElementById('capturedPreview');
+      preview.src = tmp.toDataURL('image/png');
+      preview.classList.remove('hidden');
+      document.getElementById('capturedEmpty').classList.add('hidden');
+      const ts = nowTimeStr();
+      document.getElementById('captureTime').textContent = ts;
+      document.getElementById('capturedInfo').textContent = `Capture : ${ts}`;
+      const flash = document.getElementById('captureFlash');
+      flash.classList.remove('hidden');
+      setTimeout(() => flash.classList.add('hidden'), 140);
+      logAudit(getSelectedTeacher().full_name, 'CAPTURE_IMAGE', `Capture enregistrée à ${ts}.`);
+    }
+
+    // =========================================================================
+    // VALIDATION & EXPORTS COMPATIBLES BioTrack_base_classe.sqlite
+    // =========================================================================
+    function openValidateAttendanceModal() {
+      if (state.students.length === 0) {
+        showToast('Aucun étudiant enregistré dans la session.', 'warning');
+        return;
+      }
+      const presentCount = state.students.filter(s => s.attendanceStatus === 'PRESENT').length;
+      const pendingCount = state.students.filter(s => s.attendanceStatus === 'PENDING').length;
+      const absentCount = state.students.filter(s => s.attendanceStatus === 'ABSENT').length;
+      const mod = getSelectedModule();
+      const tch = getSelectedTeacher();
+
+      openModal('Validation humaine finale', `
+        <p>Séance <strong>${state.sessionId}</strong> — <strong>${mod.module_name}</strong> (${tch.full_name}).</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] text-[#0b7a5c]">Présences</div><div class="text-xl font-extrabold text-[#0b7a5c]">${presentCount}</div></div>
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><div class="text-[11px] text-rose-700">Absences / En attente</div><div class="text-xl font-extrabold text-rose-700">${absentCount + pendingCount}</div></div>
+        </div>
+        <label class="flex items-start gap-2 bg-[#f4fafb] border border-[#d5e9ec] rounded-xl p-2.5 cursor-pointer">
+          <input id="confirmHumanCheck" type="checkbox" class="mt-0.5 accent-[#005a87]" />
+          <span>Je confirme avoir vérifié les étudiants non identifiés et validé cette liste manuellement.</span>
+        </label>
+      `, [
+        { label: 'Annuler' },
+        {
+          label: 'Valider & Enregistrer',
+          close: false,
+          className: 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#0b7a5c] hover:bg-[#09634a] text-white',
+          onClick: () => {
+            if (!document.getElementById('confirmHumanCheck')?.checked) {
+              showToast('Cochez la confirmation humaine.', 'warning');
+              return;
+            }
+            finalizeSession();
+            closeModal();
+          }
+        }
+      ]);
+    }
+
+    function finalizeSession() {
+      stopIdentification();
+      const mod = getSelectedModule();
+      const tch = getSelectedTeacher();
+      const now = new Date();
+      const dateStr = now.toISOString().slice(0, 10);
+      const timeStr = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      state.students.forEach(s => { if (s.attendanceStatus === 'PENDING') s.attendanceStatus = 'ABSENT'; s.teacherValidated = true; });
+      const entry = {
+        sessionId: state.sessionId,
+        date: dateStr,
+        time: timeStr,
+        moduleId: mod.module_id,
+        moduleName: mod.module_name,
+        teacherId: tch.teacher_id,
+        teacherName: tch.full_name,
+        identified: state.students.filter(s => s.identified).length,
+        present: state.students.filter(s => s.attendanceStatus === 'PRESENT').length,
+        absent: state.students.filter(s => s.attendanceStatus === 'ABSENT').length,
+        status: 'VALIDÉ'
+      };
+      state.sessionHistory.unshift(entry);
+      persistState();
+      highlightPipeline(6);
+      logAudit(tch.full_name, 'SESSION_VALIDATED', `${state.sessionId} : ${entry.present} présents, ${entry.absent} absents.`);
+      state.sessionId = `SES-${dateStr.replace(/-/g, '')}-${String(state.sessionHistory.length + 1).padStart(2, '0')}`;
+      document.getElementById('sessionIdBadge').textContent = state.sessionId;
+      renderAll();
+      showToast('Séance validée et ajoutée à l’historique.', 'success');
+    }
+
+    function exportSQLiteScript() {
+      const mod = getSelectedModule();
+      const tch = getSelectedTeacher();
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const lines = [
+        `-- Script SQL généré par BioTrack UIB (compatible BioTrack_base_classe.sqlite)`,
+        `-- Session : ${state.sessionId} | Module : ${mod.module_name} | Enseignant : ${tch.full_name}`,
+        `BEGIN TRANSACTION;`
+      ];
+      state.students.forEach(s => {
+        lines.push(
+          `INSERT OR IGNORE INTO students (student_number, first_name, last_name, email, active) VALUES ('${sqlEscape(s.student_number)}', '${sqlEscape(s.first_name)}', '${sqlEscape(s.last_name)}', ${s.email ? `'${sqlEscape(s.email)}'` : 'NULL'}, 1);`
+        );
+      });
+      lines.push(
+        `INSERT INTO sessions (module_id, teacher_id, session_date, planned_hours, notes) VALUES (${mod.module_id}, ${tch.teacher_id}, '${dateStr}', 2.0, '${sqlEscape(state.sessionId)}');`
+      );
+      state.students.forEach(s => {
+        const dbStatus = s.attendanceStatus === 'PRESENT' ? 'present' : 'absent';
+        const dbMethod = s.identificationMethod === 'facial_assisted' ? 'facial_assisted' : 'manual';
+        const absH = dbStatus === 'absent' ? 2.0 : 0.0;
+        lines.push(
+          `INSERT OR REPLACE INTO attendance (student_id, session_id, status, absent_hours, method, validated_by, validated_at) VALUES ((SELECT student_id FROM students WHERE student_number='${sqlEscape(s.student_number)}'), (SELECT session_id FROM sessions WHERE notes='${sqlEscape(state.sessionId)}' ORDER BY session_id DESC LIMIT 1), '${dbStatus}', ${absH}, '${dbMethod}', ${tch.teacher_id}, datetime('now'));`
+        );
+      });
+      lines.push(`COMMIT;`);
+      downloadFile(`biotrack_sync_${state.sessionId}.sql`, lines.join('\n'), 'text/sql');
+      logAudit(tch.full_name, 'EXPORT_SQL', `Script SQL compatible BioTrack_base_classe.sqlite généré.`);
+      showToast('Script SQL généré pour BioTrack_base_classe.sqlite.', 'success');
+    }
+
+    function exportModule12Json() {
+      const mod = getSelectedModule();
+      const tch = getSelectedTeacher();
+      const payload = {
+        exported_at: new Date().toISOString(),
+        database: 'BioTrack_base_classe.sqlite',
+        session_id: state.sessionId,
+        module: mod,
+        teacher: tch,
+        students: state.students.map(s => ({
+          student_number: s.student_number,
+          first_name: s.first_name,
+          last_name: s.last_name,
+          email: s.email,
+          consent: s.consent,
+          method: s.identificationMethod,
+          status: s.attendanceStatus === 'PRESENT' ? 'present' : (s.attendanceStatus === 'ABSENT' ? 'absent' : 'pending'),
+          confidence_pct: s.idConfidence,
+          teacher_validated: s.teacherValidated
+        }))
+      };
+      downloadFile(`biotrack_module12_${state.sessionId}.json`, JSON.stringify(payload, null, 2), 'application/json');
+      showToast('Export JSON Module 12 généré.', 'success');
+    }
+
+    function downloadFile(name, content, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // RENDU DES VUES
+    // =========================================================================
+    function renderIdentifiedTable() {
+      const body = document.getElementById('identifiedTableBody');
+      const rows = state.students.filter(s => s.identified || s.attendanceStatus === 'PRESENT');
+      document.getElementById('identifiedCountBadge').textContent = `${rows.length} identifié(s)`;
+      if (!rows.length) {
+        body.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center text-[#6c929e]">Aucun étudiant identifié pour l'instant.</td></tr>`;
+        return;
+      }
+      body.innerHTML = rows.map(s => `
+        <tr class="hover:bg-[#f2fafb]">
+          <td class="px-4 py-2.5">${(s.consent === 'GRANTED' && s.photoDataUrl) ? `<img src="${s.photoDataUrl}" class="w-8 h-8 rounded-full object-cover border border-[#cce5e8]" alt="" />` : `<div class="w-8 h-8 rounded-full bg-[#e3f2f5] text-[#005a87] font-bold text-[10px] flex items-center justify-center">${initials(s)}</div>`}</td>
+          <td class="px-4 py-2.5 font-mono text-[#356070]">${s.student_number}</td>
+          <td class="px-4 py-2.5 font-bold text-[#0f2936]">${fullName(s)}</td>
+          <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${s.identificationMethod === 'facial_assisted' ? 'bg-emerald-50 text-[#0b7a5c] border border-emerald-200' : 'bg-sky-50 text-[#005a87] border border-sky-200'}">${s.identificationMethod === 'facial_assisted' ? `facial_assisted (${s.idConfidence}%)` : 'manual (alternatif)'}</span></td>
+          <td class="px-4 py-2.5 font-mono text-[#5e8591]">${s.verifiedAt || '—'}</td>
+          <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-md font-bold text-emerald-700 bg-emerald-50">Présent</span></td>
+          <td class="px-4 py-2.5 text-right space-x-1">
+            <button data-toggle-val="${s.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${s.teacherValidated ? 'bg-[#0b7a5c] text-white border-[#0b7a5c]' : 'bg-white text-[#2f5565] border-[#c7dfe4]'}">${s.teacherValidated ? 'Validé ✓' : 'Valider'}</button>
+            <button data-remove-id="${s.id}" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Retirer</button>
+          </td>
+        </tr>`).join('');
+
+      body.querySelectorAll('[data-toggle-val]').forEach(btn => btn.addEventListener('click', () => {
+        const st = state.students.find(x => x.id === Number(btn.dataset.toggleVal));
+        st.teacherValidated = !st.teacherValidated;
+        persistState(); renderAll();
+      }));
+      body.querySelectorAll('[data-remove-id]').forEach(btn => btn.addEventListener('click', () => {
+        const st = state.students.find(x => x.id === Number(btn.dataset.removeId));
+        st.identified = false; st.attendanceStatus = 'PENDING'; st.teacherValidated = false; st.identificationMethod = 'NONE';
+        persistState(); renderAll();
+      }));
+    }
+
+    function renderUnidentifiedTable() {
+      const body = document.getElementById('unidentifiedTableBody');
+      const q = document.getElementById('searchPendingInput').value.trim().toLowerCase();
+      const rows = state.students.filter(s => !s.identified && s.attendanceStatus !== 'PRESENT' && (!q || fullName(s).toLowerCase().includes(q) || s.student_number.toLowerCase().includes(q)));
+      document.getElementById('pendingCountBadge').textContent = `${state.students.filter(s => !s.identified && s.attendanceStatus !== 'PRESENT').length} en attente`;
+      if (!rows.length) {
+        body.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-[#6c929e]">${state.students.length === 0 ? 'Aucun étudiant dans la base — ajoutez vos étudiants dans l’onglet Étudiants & Biométrie.' : 'Aucun étudiant en attente.'}</td></tr>`;
+        return;
+      }
+      body.innerHTML = rows.map(s => `
+        <tr class="hover:bg-amber-50/30">
+          <td class="px-4 py-2.5 font-mono text-[#356070]">${s.student_number}</td>
+          <td class="px-4 py-2.5 font-bold text-[#0f2936]">${fullName(s)}</td>
+          <td class="px-4 py-2.5">${s.consent === 'GRANTED' ? '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-[#0b7a5c] font-semibold">Accordé</span>' : (s.consent === 'REFUSED' ? '<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-semibold">Refusé</span>' : '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-semibold">En attente</span>')}</td>
+          <td class="px-4 py-2.5 text-[#4b7280]">${s.reason}</td>
+          <td class="px-4 py-2.5 text-right space-x-1 whitespace-nowrap">
+            <button data-alt-present="${s.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#005a87] text-white hover:bg-[#004163]">Présent (alternatif)</button>
+            <button data-set-absent="${s.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">${s.attendanceStatus === 'ABSENT' ? 'Absent ✓' : 'Absent'}</button>
+          </td>
+        </tr>`).join('');
+
+      body.querySelectorAll('[data-alt-present]').forEach(btn => btn.addEventListener('click', () => {
+        const st = state.students.find(x => x.id === Number(btn.dataset.altPresent));
+        st.attendanceStatus = 'PRESENT'; st.identificationMethod = 'manual'; st.verifiedAt = nowTimeStr(); st.teacherValidated = true;
+        persistState(); renderAll();
+      }));
+      body.querySelectorAll('[data-set-absent]').forEach(btn => btn.addEventListener('click', () => {
+        const st = state.students.find(x => x.id === Number(btn.dataset.setAbsent));
+        st.attendanceStatus = 'ABSENT'; st.reason = 'Absence confirmée par l’enseignant';
+        persistState(); renderAll();
+      }));
+    }
+
+    function renderBiometricGrid() {
+      const grid = document.getElementById('biometricGrid');
+      const q = document.getElementById('dbSearchInput').value.trim().toLowerCase();
+      const filtered = state.students.filter(s => !q || fullName(s).toLowerCase().includes(q) || s.student_number.toLowerCase().includes(q));
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full rounded-2xl border-2 border-dashed border-[#c7dfe4] p-8 text-center text-xs text-[#4b7280] space-y-2">
+          <p class="font-bold text-[#005a87] text-sm">La table <code>students</code> de <code>BioTrack_base_classe.sqlite</code> est vide.</p>
+          <p>Utilisez <strong>+ Ajouter un étudiant</strong>, <strong>Importer CSV</strong> (colonnes : <code>student_number,first_name,last_name,email</code>), ou <strong>Charger 23 emplacements démo</strong>.</p>
+        </div>`;
+        return;
+      }
+      grid.innerHTML = filtered.map(s => `
+        <div class="border border-[#d5e9ec] rounded-2xl p-3.5 bg-[#fbfeff] flex flex-col gap-3">
+          <div class="flex items-start gap-3">
+            ${s.photoDataUrl ? `<img src="${s.photoDataUrl}" class="w-12 h-12 rounded-xl object-cover border border-[#c7dfe4]" alt="" />` : `<div class="w-12 h-12 rounded-xl bg-[#e6f3f6] text-[#005a87] font-bold text-xs flex items-center justify-center shrink-0">${initials(s)}</div>`}
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-[#0f2936] truncate">${fullName(s)}</p>
+              <p class="text-[11px] font-mono text-[#5e8591]">${s.student_number}</p>
+              <p class="text-[11px] text-[#6c929e] truncate">${s.email || 'Email non renseigné'}</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-[11px]">
+            <select data-consent="${s.id}" class="border border-[#c7dfe4] rounded-lg px-2 py-1 bg-white font-semibold text-[#2f5565]">
+              <option value="GRANTED" ${s.consent === 'GRANTED' ? 'selected' : ''}>Consentement OK</option>
+              <option value="REFUSED" ${s.consent === 'REFUSED' ? 'selected' : ''}>Refus (alternatif)</option>
+              <option value="PENDING" ${s.consent === 'PENDING' ? 'selected' : ''}>En attente</option>
+            </select>
+            <div class="flex items-center gap-1">
+              <label class="cursor-pointer px-2 py-1 rounded-lg bg-[#005a87] text-white font-semibold">Photo<input data-photo="${s.id}" type="file" accept="image/*" class="hidden" /></label>
+              <button data-del-bio="${s.id}" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Suppr.</button>
+            </div>
+          </div>
+        </div>`).join('');
+
+      grid.querySelectorAll('[data-consent]').forEach(sel => sel.addEventListener('change', () => {
+        const st = state.students.find(x => x.id === Number(sel.dataset.consent));
+        st.consent = sel.value; persistState(); renderAll();
+      }));
+      grid.querySelectorAll('[data-photo]').forEach(inp => inp.addEventListener('change', (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        const st = state.students.find(x => x.id === Number(inp.dataset.photo));
+        const r = new FileReader();
+        r.onload = () => { st.photoDataUrl = r.result; st.qualityScore = 90; persistState(); renderAll(); showToast(`Photo ajoutée pour ${st.student_number}.`, 'success'); };
+        r.readAsDataURL(file);
+      }));
+      grid.querySelectorAll('[data-del-bio]').forEach(btn => btn.addEventListener('click', () => {
+        const st = state.students.find(x => x.id === Number(btn.dataset.delBio));
+        st.photoDataUrl = null; st.qualityScore = null; st.identified = false; persistState(); renderAll();
+        logAudit(getSelectedTeacher().full_name, 'BIOMETRIC_DELETED', `${st.student_number} : données biométriques supprimées.`);
+      }));
+    }
+
+    function renderHistoryTable() {
+      const body = document.getElementById('historyTableBody');
+      document.getElementById('historyCountBadge').textContent = `${state.sessionHistory.length} session(s)`;
+      if (!state.sessionHistory.length) {
+        body.innerHTML = `<tr><td colspan="10" class="px-4 py-6 text-center text-[#6c929e]">Aucune session encore validée.</td></tr>`;
+        return;
+      }
+      body.innerHTML = state.sessionHistory.map((h, i) => `
+        <tr class="hover:bg-[#f2fafb]">
+          <td class="px-4 py-2.5 font-mono font-bold text-[#005a87]">${h.sessionId}</td>
+          <td class="px-4 py-2.5">${h.date}</td>
+          <td class="px-4 py-2.5 font-mono">${h.time}</td>
+          <td class="px-4 py-2.5 font-semibold">${h.moduleName}</td>
+          <td class="px-4 py-2.5">${h.teacherName}</td>
+          <td class="px-4 py-2.5 text-right font-mono">${h.identified}</td>
+          <td class="px-4 py-2.5 text-right font-mono font-bold text-[#0b7a5c]">${h.present}</td>
+          <td class="px-4 py-2.5 text-right font-mono font-bold text-rose-600">${h.absent}</td>
+          <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-[#0b7a5c] font-bold text-[11px]">${h.status}</span></td>
+          <td class="px-4 py-2.5 text-right"><button data-view-h="${i}" class="text-[#005a87] font-bold hover:underline">Voir</button></td>
+        </tr>`).join('');
+      body.querySelectorAll('[data-view-h]').forEach(btn => btn.addEventListener('click', () => {
+        const h = state.sessionHistory[Number(btn.dataset.viewH)];
+        openModal(`Séance ${h.sessionId}`, `<p><strong>${h.moduleName}</strong> — ${h.teacherName}</p><p>Date : ${h.date} à ${h.time}</p><p>Présents : <strong>${h.present}</strong> · Absents : <strong>${h.absent}</strong> · Identifiés IA : <strong>${h.identified}</strong></p>`, [{ label: 'Fermer' }]);
+      }));
+    }
+
+    function renderAuditLog() {
+      document.getElementById('auditCountBadge').textContent = `${state.auditLogs.length} événement(s)`;
+      document.getElementById('auditLogBody').innerHTML = state.auditLogs.slice(0, 60).map(l => `
+        <tr>
+          <td class="px-4 py-2 font-mono text-[#5e8591] whitespace-nowrap">${l.ts}</td>
+          <td class="px-4 py-2 font-bold text-[#0f2936] whitespace-nowrap">${l.actor}</td>
+          <td class="px-4 py-2 font-mono text-[#005a87] whitespace-nowrap">${l.action}</td>
+          <td class="px-4 py-2 text-[#4b7280]">${l.details}</td>
+        </tr>`).join('');
+    }
+
+    function updateKPIs() {
+      const total = state.students.length;
+      const identified = state.students.filter(s => s.identified).length;
+      const present = state.students.filter(s => s.attendanceStatus === 'PRESENT').length;
+      const absent = state.students.filter(s => s.attendanceStatus === 'ABSENT').length;
+      const pending = state.students.filter(s => s.attendanceStatus === 'PENDING').length;
+      const rate = total > 0 ? Math.round((identified / total) * 100) : 0;
+
+      document.getElementById('kpiDetectedFaces').textContent = String(state.detectedFaces);
+      document.getElementById('kpiIdentifiedLive').innerHTML = `${identified} <span class="text-sm font-medium text-slate-400">/ ${total}</span>`;
+      document.getElementById('kpiLastIdentification').textContent = `Dernière : ${state.lastIdentificationTime || '—'}`;
+      document.getElementById('dashEnrolled').textContent = String(total);
+      document.getElementById('dashIdentified').textContent = String(identified);
+      document.getElementById('dashPending').textContent = String(pending);
+      document.getElementById('dashPresent').textContent = String(present);
+      document.getElementById('dashAbsent').textContent = String(absent);
+      document.getElementById('dashRecRate').textContent = `${rate}%`;
+      document.getElementById('dashLastTime').textContent = state.lastIdentificationTime || '—';
+    }
+
+    function renderCharts() {
+      if (typeof Chart === 'undefined') return;
+      const present = state.students.filter(s => s.attendanceStatus === 'PRESENT').length;
+      const absent = state.students.filter(s => s.attendanceStatus === 'ABSENT').length;
+      const pending = state.students.filter(s => s.attendanceStatus === 'PENDING').length;
+
+      if (state.charts.status) state.charts.status.destroy();
+      state.charts.status = new Chart(document.getElementById('sessionStatusChart'), {
+        type: 'doughnut',
+        data: { labels: ['Présences', 'Absences', 'En attente'], datasets: [{ data: [present, absent, pending], backgroundColor: ['#0b7a5c', '#ef4444', '#f59e0b'], borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      const hist = [...state.sessionHistory].reverse();
+      if (state.charts.history) state.charts.history.destroy();
+      state.charts.history = new Chart(document.getElementById('historyRateChart'), {
+        type: 'bar',
+        data: {
+          labels: hist.length ? hist.map(h => h.date) : ['Aucune séance'],
+          datasets: [
+            { label: 'Présents', data: hist.length ? hist.map(h => h.present) : [0], backgroundColor: '#0b7a5c', borderRadius: 6 },
+            { label: 'Identifiés IA', data: hist.length ? hist.map(h => h.identified) : [0], backgroundColor: '#005a87', borderRadius: 6 },
+            { label: 'Absents', data: hist.length ? hist.map(h => h.absent) : [0], backgroundColor: '#ef4444', borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+
+    function renderAll() {
+      updateKPIs();
+      renderIdentifiedTable();
+      renderUnidentifiedTable();
+      renderBiometricGrid();
+      renderHistoryTable();
+      renderAuditLog();
+      if (!document.getElementById('tab-dashboard').classList.contains('hidden')) renderCharts();
+    }
+
+    // Events
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+      if (btn.dataset.tab === 'dashboard') renderCharts();
+      if (btn.dataset.tab === 'live') resizeOverlayCanvas();
+    }));
+
+    document.getElementById('btnStartCamera').addEventListener('click', startCamera);
+    document.getElementById('btnStopCamera').addEventListener('click', stopCamera);
+    document.getElementById('btnStartId').addEventListener('click', startIdentification);
+    document.getElementById('btnStopId').addEventListener('click', stopIdentification);
+    document.getElementById('btnCaptureImage').addEventListener('click', captureImage);
+    document.getElementById('btnValidateAttendance').addEventListener('click', openValidateAttendanceModal);
+    document.getElementById('btnExportSQL').addEventListener('click', exportSQLiteScript);
+    document.getElementById('btnExportModule12').addEventListener('click', exportModule12Json);
+    document.getElementById('btnAddStudent').addEventListener('click', openAddStudentModal);
+    document.getElementById('btnLoadDemo23').addEventListener('click', loadDemo23Slots);
+    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+    document.getElementById('modalBackdrop').addEventListener('click', e => { if (e.target.id === 'modalBackdrop') closeModal(); });
+    document.getElementById('confidenceThreshold').addEventListener('input', e => {
+      state.confidenceThreshold = Number(e.target.value);
+      document.getElementById('confidenceThresholdVal').textContent = `${Math.round(state.confidenceThreshold * 100)}%`;
+    });
+    document.getElementById('searchPendingInput').addEventListener('input', renderUnidentifiedTable);
+    document.getElementById('dbSearchInput').addEventListener('input', renderBiometricGrid);
+
+    document.getElementById('csvStudentImport').addEventListener('change', e => {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const lines = String(r.result).split(/\r?\n/).filter(Boolean);
+        let added = 0;
+        lines.forEach((line, i) => {
+          const cols = line.split(/[;,]/).map(c => c.trim());
+          if (i === 0 && /student|num|nom/i.test(cols[0])) return;
+          if (!cols[0]) return;
+          state.students.push(createStudentObj({ student_number: cols[0], first_name: cols[1] || '', last_name: cols[2] || '', email: cols[3] || '' }));
+          added++;
+        });
+        persistState(); renderAll();
+        showToast(`${added} étudiant(s) importé(s) depuis CSV.`, 'success');
+      };
+      r.readAsText(file);
+    });
+
+    document.getElementById('fallbackImageUpload').addEventListener('change', e => {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          state.uploadedImage = img; state.cameraMode = 'image'; state.cameraActive = true;
+          videoEl.classList.add('hidden'); resizeOverlayCanvas();
+          updateCameraUI('Image fixe chargée', `${img.width}×${img.height}px`);
+          startDrawLoop();
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(file);
+    });
+
+    document.getElementById('bulkPhotoUpload').addEventListener('change', e => {
+      const files = Array.from(e.target.files || []);
+      let count = 0;
+      files.forEach(file => {
+        const target = state.students.find(s => !s.photoDataUrl && s.consent === 'GRANTED');
+        if (!target) return;
+        const r = new FileReader();
+        r.onload = () => { target.photoDataUrl = r.result; target.qualityScore = 89; persistState(); renderBiometricGrid(); };
+        r.readAsDataURL(file); count++;
+      });
+      showToast(count ? `${count} photo(s) associée(s).` : 'Aucun profil consentant disponible.', count ? 'success' : 'warning');
+    });
+
+    window.addEventListener('resize', resizeOverlayCanvas);
+    initCatalog();
+    renderAll();
+  </script>
+</body>
+</html>
